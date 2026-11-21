@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+.yarn/cache
+
+# Environment variables (Real secrets must never be committed)
+.env*
+!.env.example
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+
+# Corpus & Private data (DO NOT COMMIT)
+data/
+Data/
+scratch/
+*.pdf
+
+# Logs & temp
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.local
