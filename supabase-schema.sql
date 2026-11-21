@@ -37,9 +37,9 @@ create table if not exists chunks (
   embedding         vector(3072)               -- must match the Gemini embed model dimensions
 );
 
--- HNSW index for fast approximate nearest-neighbour cosine search
-create index if not exists chunks_embedding_idx
-  on chunks using hnsw (embedding vector_cosine_ops);
+-- Index removed: HNSW max is 2000 dims, our model uses 3072.
+-- For 25 corpus conversations (~200 chunks), sequential scan is instant.
+-- Add an IVFFlat index later if corpus grows beyond 10,000 rows.
 
 -- ============================================================
 -- TABLE 3: generations
