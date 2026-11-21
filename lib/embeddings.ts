@@ -1,11 +1,15 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { embed } from "ai";
 
-const google = createGoogleGenerativeAI({ apiKey: process.env.LLM_API_KEY });
-const EMBED_MODEL = process.env.EMBED_MODEL ?? "text-embedding-004";
+const KEY = process.env.LLM_API_KEY ?? "";
+const google = createGoogleGenerativeAI({
+  apiKey: KEY,
+  headers: { "x-goog-api-key": KEY },
+});
+const EMBED_MODEL = process.env.EMBED_MODEL ?? "gemini-embedding-001";
 
 /**
- * Embeds a single string into a 768-dimension normalised vector using Gemini.
+ * Embeds a single string into a 3072-dimension normalised vector using Gemini.
  * Used for both corpus ingestion and query embedding during retrieval.
  */
 export async function embedText(text: string): Promise<number[]> {

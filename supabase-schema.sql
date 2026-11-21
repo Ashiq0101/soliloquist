@@ -34,7 +34,7 @@ create table if not exists chunks (
   stage             text not null,            -- one of the 11 stage names
   position          int  not null,            -- order inside the conversation
   content           text not null,
-  embedding         vector(768)               -- must match the Gemini embed model dimensions
+  embedding         vector(3072)               -- must match the Gemini embed model dimensions
 );
 
 -- HNSW index for fast approximate nearest-neighbour cosine search
@@ -54,22 +54,32 @@ create table if not exists generations (
   example_ids     text[],                     -- corpus IDs used as examples (for rotation)
   attempts        int,                        -- how many tries before passing guards
   reject_reasons  jsonb,                      -- why each failed attempt was rejected
-  embedding       vector(768),               -- for uniqueness check vs. earlier generations
+  embedding       vector(3072),               -- for uniqueness check vs. earlier generations
   created_at      timestamptz default now()
 );
 
 -- Row Level Security: users can only see their own generations
 alter table generations enable row level security;
 
-create policy if not exists own_rows on generations
-  using (user_id = auth.uid());
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename  = 'generations'
+      and policyname = 'own_rows'
+  ) then
+    execute 'create policy own_rows on generations using (user_id = auth.uid())';
+  end if;
+end
+$$;
 
 -- ============================================================
 -- RPC 1: match_chunks
 -- Called by lib/retriever.ts for vector similarity search.
 -- ============================================================
 create or replace function match_chunks(
-  query_embedding  vector(768),
+  query_embedding  vector(3072),
   match_count      int     default 25,
   exclude_ids      text[]  default '{}'
 )
@@ -100,7 +110,7 @@ $$;
 -- Called by lib/guard.ts to check if output is too close to corpus.
 -- ============================================================
 create or replace function max_corpus_similarity(
-  query_embedding vector(768)
+  query_embedding vector(3072)
 )
 returns table (max_similarity float)
 language sql stable
@@ -114,7 +124,7 @@ $$;
 -- Called by lib/guard.ts to check if output is too close to recent generations.
 -- ============================================================
 create or replace function max_generation_similarity(
-  query_embedding  vector(768),
+  query_embedding  vector(3072),
   limit_count      int default 50
 )
 returns table (max_similarity float)
