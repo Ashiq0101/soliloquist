@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createBrowserClient } from "@supabase/ssr";
 import RequestPanel from "@/components/RequestPanel";
 import HistoryList from "@/components/HistoryList";
 import Chat from "@/components/Chat";
@@ -33,12 +35,42 @@ const DEFAULT_FIELDS: RequestFields = {
 };
 
 export default function HomePage() {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [fields, setFields] = useState<RequestFields>(DEFAULT_FIELDS);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
+
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  // Auth gate: redirect to /login if not authenticated
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        router.push("/login");
+      } else {
+        setAuthChecking(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        router.push("/login");
+      } else {
+        setAuthChecking(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [router, supabase]);
 
   const generate = useCallback(async (instruction?: string) => {
     setError("");
@@ -74,6 +106,10 @@ export default function HomePage() {
       });
 
       if (!res.ok) {
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         const data = await res.json();
         if (data.type === "clarification") {
           setMessages((prev) => [...prev, { role: "assistant", content: data.question }]);
@@ -117,7 +153,7 @@ export default function HomePage() {
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [fields, messages]);
+  }, [fields, messages, router]);
 
   const stopStream = () => {
     abortRef.current?.abort();
@@ -125,18 +161,31 @@ export default function HomePage() {
   };
 
   const handleRegenerate = () => {
-    setMessages((prev) => prev.slice(0, -2)); // Remove last user+assistant pair
+    setMessages((prev) => prev.slice(0, -2));
     generate();
   };
 
   const handleNewChat = () => {
+    stopStream();
     setMessages([]);
-    setFields(DEFAULT_FIELDS);
     setError("");
   };
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+  };
+
+  if (authChecking) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-[#0f0f0f] text-gray-500 text-sm">
+        Authenticating…
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-screen bg-[#0f0f0f] text-white overflow-hidden">
+    <div className="flex h-screen bg-[#0f0f0f] text-gray-100 overflow-hidden font-sans">
       {/* Sidebar */}
       <HistoryList
         open={sidebarOpen}
@@ -158,13 +207,20 @@ export default function HomePage() {
           >
             ☰
           </button>
-          <span className="font-semibold tracking-tight">Soliloquist</span>
+          <span className="font-semibold tracking-tight text-white">Soliloquist</span>
           <div className="flex-1" />
           <button
             onClick={handleNewChat}
-            className="text-xs text-gray-400 hover:text-white border border-[#2a2a2a] hover:border-green-500 px-3 py-1.5 rounded-lg transition"
+            className="text-xs text-gray-300 hover:text-white border border-[#2a2a2a] hover:border-green-500 px-3 py-1.5 rounded-lg transition"
           >
             + New Chat
+          </button>
+          <button
+            onClick={handleSignOut}
+            className="text-xs text-gray-500 hover:text-red-400 border border-[#2a2a2a] hover:border-red-500/40 px-2.5 py-1.5 rounded-lg transition"
+            title="Sign out"
+          >
+            Sign Out
           </button>
         </header>
 
