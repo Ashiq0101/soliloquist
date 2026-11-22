@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createBrowserClient } from "@supabase/ssr";
 
 interface Generation {
   id: string;
@@ -18,17 +19,35 @@ export default function HistoryList({ open, onClose, onSelect }: HistoryListProp
   const [items, setItems] = useState<Generation[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  async function getHeaders() {
+    const { data: { session } } = await supabase.auth.getSession();
+    const headers: Record<string, string> = {};
+    if (session?.access_token) {
+      headers["Authorization"] = `Bearer ${session.access_token}`;
+    }
+    return headers;
+  }
+
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    fetch("/api/history")
-      .then((r) => r.json())
-      .then((d) => setItems(d.generations ?? []))
-      .finally(() => setLoading(false));
+    getHeaders().then((headers) =>
+      fetch("/api/history", { headers })
+        .then((r) => r.json())
+        .then((d) => setItems(d.generations ?? []))
+        .catch(() => setItems([]))
+        .finally(() => setLoading(false))
+    );
   }, [open]);
 
   async function openItem(id: string) {
-    const res = await fetch(`/api/history/${id}`);
+    const headers = await getHeaders();
+    const res = await fetch(`/api/history/${id}`, { headers });
     const data = await res.json();
     if (data.generation) {
       onSelect(data.generation.output, data.generation.params);
@@ -38,7 +57,8 @@ export default function HistoryList({ open, onClose, onSelect }: HistoryListProp
 
   async function deleteItem(id: string, e: React.MouseEvent) {
     e.stopPropagation();
-    await fetch(`/api/history/${id}`, { method: "DELETE" });
+    const headers = await getHeaders();
+    await fetch(`/api/history/${id}`, { method: "DELETE", headers });
     setItems((prev) => prev.filter((i) => i.id !== id));
   }
 

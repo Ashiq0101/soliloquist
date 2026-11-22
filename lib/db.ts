@@ -28,3 +28,25 @@ export async function createSupabaseServer() {
     }
   );
 }
+
+/**
+ * Verifies the user from either the request's Authorization header (Bearer token)
+ * OR from cookies. This ensures robust auth across all browsers and devices.
+ */
+export async function getAuthUser(req?: Request) {
+  const supabase = await createSupabaseServer();
+
+  // 1. Try Bearer token in Authorization header
+  if (req) {
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.slice(7).trim();
+      const { data: { user }, error } = await supabase.auth.getUser(token);
+      if (user && !error) return { user, error: null };
+    }
+  }
+
+  // 2. Fall back to cookie session
+  const { data: { user }, error } = await supabase.auth.getUser();
+  return { user, error };
+}

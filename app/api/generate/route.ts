@@ -1,7 +1,7 @@
 // Node runtime — required for cookies() auth. maxDuration covers streaming.
 export const maxDuration = 60;
 
-import { createSupabaseServer } from "@/lib/db";
+import { createSupabaseServer, getAuthUser } from "@/lib/db";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { GenerationRequestSchema } from "@/lib/schemas";
 import { detectIntent } from "@/lib/intent";
@@ -22,7 +22,7 @@ const MAX_ATTEMPTS = 3;
 export async function POST(req: Request) {
   // ── 1. Auth ────────────────────────────────────────────────────────────────
   const supabase = await createSupabaseServer();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const { user, error: authError } = await getAuthUser(req);
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }

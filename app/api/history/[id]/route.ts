@@ -1,14 +1,13 @@
-// Node runtime — cookies() from next/headers requires Node, not Edge
-import { createSupabaseServer } from "@/lib/db";
+import { createSupabaseServer, getAuthUser } from "@/lib/db";
 
 // GET /api/history/[id] — open a single saved generation
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const supabase = await createSupabaseServer();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const { user, error } = await getAuthUser(req);
   if (error || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   const { data, error: dbError } = await supabase
@@ -24,12 +23,12 @@ export async function GET(
 
 // DELETE /api/history/[id] — delete one generation
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const supabase = await createSupabaseServer();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const { user, error } = await getAuthUser(req);
   if (error || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
   await supabase
