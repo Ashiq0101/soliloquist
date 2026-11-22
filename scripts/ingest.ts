@@ -7,7 +7,7 @@
  *  2. Reads metadata sidecars from data/meta/
  *  3. Reads tagged stages from data/tagged/
  *  4. Groups messages into stage chunks
- *  5. Computes normalized 768-dim embeddings for each chunk using Gemini
+ *  5. Computes normalized 3072-dim embeddings for each chunk using Gemini
  *  6. Upserts conversations and chunks into Supabase pgvector database
  *
  * Run: npx tsx scripts/ingest.ts
@@ -100,14 +100,14 @@ async function runIngestion() {
     );
 
     // Load or generate fallback metadata sidecar
-    let metadata = {
+    let metadata: typeof SidecarMetadataSchema._output = {
       topic: "General Freelance Service",
       category: "Digital Services",
       buyer_budget: 80,
       final_price: 100,
       delivery_days: 5,
       buyer_type: "standard",
-      outcome: "accepted" as const,
+      outcome: "accepted",
       number_of_stages: 11,
     };
 

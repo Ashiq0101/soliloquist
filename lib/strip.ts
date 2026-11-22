@@ -4,7 +4,10 @@
  */
 
 /** Patterns that must never appear in generated output */
-const STRIP_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
+const STRIP_PATTERNS: Array<{
+  pattern: RegExp;
+  replacement: string | ((substring: string, ...args: any[]) => string);
+}> = [
   // Real HTTP/HTTPS URLs (not placeholder text)
   { pattern: /https?:\/\/[^\s\]]+/gi, replacement: "[link removed]" },
   // Email addresses
@@ -29,7 +32,7 @@ const STRIP_PATTERNS: Array<{ pattern: RegExp; replacement: string }> = [
 export function strip(text: string): string {
   let result = text;
   for (const { pattern, replacement } of STRIP_PATTERNS) {
-    result = result.replace(pattern, replacement as string);
+    result = result.replace(pattern, replacement as any);
   }
   return result;
 }

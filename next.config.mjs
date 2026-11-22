@@ -1,8 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: [],
-  },
+  // Moved from experimental.serverComponentsExternalPackages (Next.js 15+)
+  serverExternalPackages: [],
   eslint: {
     ignoreDuringBuilds: true,
   },

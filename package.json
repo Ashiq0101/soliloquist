@@ -10,12 +10,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ai-sdk/google": "^1.1.18",
+    "@ai-sdk/google": "^4.0.124",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.49.1",
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.4",
-    "ai": "^4.1.45",
+    "ai": "^7.0.179",
     "clsx": "^2.1.1",
     "lucide-react": "^0.475.0",
     "next": "^15.1.7",

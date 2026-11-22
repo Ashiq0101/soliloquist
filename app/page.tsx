@@ -143,7 +143,7 @@ export default function HomePage() {
         onClose={() => setSidebarOpen(false)}
         onSelect={(output, params) => {
           setMessages([{ role: "assistant", content: output }]);
-          if (params?.topic) setFields((f) => ({ ...f, topic: params.topic }));
+          if (params?.topic) setFields((f) => ({ ...f, topic: params.topic ?? f.topic }));
         }}
       />
 

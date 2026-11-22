@@ -21,7 +21,7 @@ const MODEL_OPTIONS = {
   model: google(LLM_FALLBACK_MODEL),
   temperature: 0.9,
   topP: 0.95,
-  maxTokens: 4096,
+  maxOutputTokens: 4096,
 };
 
 /**
@@ -71,7 +71,7 @@ export async function generateShort(prompt: string): Promise<string> {
   const { text } = await generateText({
     model: google(LLM_MODEL),
     temperature: 0.3,
-    maxTokens: 512,
+    maxOutputTokens: 512,
     prompt,
   });
   return text.trim();

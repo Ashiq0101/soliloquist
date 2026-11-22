@@ -1,11 +1,9 @@
-export const runtime = "edge";
-
+// Node runtime — cookies() from next/headers requires Node, not Edge
 import { createSupabaseServer } from "@/lib/db";
-import { NextRequest } from "next/server";
 
 // GET /api/history — list all saved generations for the logged-in user
 export async function GET() {
-  const supabase = createSupabaseServer();
+  const supabase = await createSupabaseServer();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -22,7 +20,7 @@ export async function GET() {
 
 // DELETE /api/history — delete all history for the user
 export async function DELETE() {
-  const supabase = createSupabaseServer();
+  const supabase = await createSupabaseServer();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return Response.json({ error: "Unauthorized" }, { status: 401 });
 

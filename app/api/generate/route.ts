@@ -1,5 +1,5 @@
-export const runtime = "edge";
-export const maxDuration = 30; // Vercel free Edge limit
+// Node runtime — required for cookies() auth. maxDuration covers streaming.
+export const maxDuration = 60;
 
 import { createSupabaseServer } from "@/lib/db";
 import { checkRateLimit } from "@/lib/ratelimit";
@@ -21,7 +21,7 @@ const MAX_ATTEMPTS = 3;
 
 export async function POST(req: Request) {
   // ── 1. Auth ────────────────────────────────────────────────────────────────
-  const supabase = createSupabaseServer();
+  const supabase = await createSupabaseServer();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });

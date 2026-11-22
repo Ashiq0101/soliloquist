@@ -56,17 +56,18 @@ export async function runGuard(
   }
 
   // Gate 2: embedding cosine similarity against corpus and recent generations
-  const supabase = createSupabaseServer();
+  const supabase = await createSupabaseServer();
   const outputEmbedding = await embedText(generatedText);
 
   // Check against all corpus chunks
   const { data: chunks } = await supabase.rpc("max_corpus_similarity", {
     query_embedding: outputEmbedding,
   });
-  if (chunks && chunks.max_similarity > COSINE_MAX) {
+  const maxChunkSim = (chunks as any)?.[0]?.max_similarity ?? (chunks as any)?.max_similarity ?? 0;
+  if (maxChunkSim > COSINE_MAX) {
     return {
       passed: false,
-      reason: `Embedding too similar to corpus (${(chunks.max_similarity as number).toFixed(3)} > ${COSINE_MAX})`,
+      reason: `Embedding too similar to corpus (${Number(maxChunkSim).toFixed(3)} > ${COSINE_MAX})`,
     };
   }
 
@@ -75,10 +76,11 @@ export async function runGuard(
     query_embedding: outputEmbedding,
     limit_count: 50,
   });
-  if (gens && gens.max_similarity > COSINE_MAX) {
+  const maxGenSim = (gens as any)?.[0]?.max_similarity ?? (gens as any)?.max_similarity ?? 0;
+  if (maxGenSim > COSINE_MAX) {
     return {
       passed: false,
-      reason: `Too similar to a recent generation (${(gens.max_similarity as number).toFixed(3)} > ${COSINE_MAX})`,
+      reason: `Too similar to a recent generation (${Number(maxGenSim).toFixed(3)} > ${COSINE_MAX})`,
     };
   }
 

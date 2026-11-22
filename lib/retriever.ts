@@ -33,7 +33,7 @@ export async function retrieveExamples(
   excludeIds: string[] = [],
   k = 3
 ): Promise<RetrievedExample[]> {
-  const supabase = createSupabaseServer();
+  const supabase = await createSupabaseServer();
   const queryEmbedding = await embedText(query);
 
   // pgvector cosine similarity search using the match_chunks RPC function
