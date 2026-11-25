@@ -49,28 +49,53 @@ export default function HomePage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
+  // Helper to obtain access token reliably
+  const getToken = useCallback(async () => {
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session?.access_token) {
+        localStorage.setItem("soliloquist_token", sessionData.session.access_token);
+        return sessionData.session.access_token;
+      }
+    } catch {}
+    try {
+      return localStorage.getItem("soliloquist_token") || null;
+    } catch {
+      return null;
+    }
+  }, [supabase]);
+
   // Auth gate: redirect to /login if not authenticated
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        router.push("/login");
+    let mounted = true;
+
+    async function check() {
+      const token = await getToken();
+      if (!token) {
+        if (mounted) router.push("/login");
       } else {
-        setAuthChecking(false);
+        if (mounted) setAuthChecking(false);
       }
-    });
+    }
+    check();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        router.push("/login");
+        try { localStorage.removeItem("soliloquist_token"); } catch {}
+        if (mounted) router.push("/login");
       } else {
-        setAuthChecking(false);
+        try { localStorage.setItem("soliloquist_token", session.access_token); } catch {}
+        if (mounted) setAuthChecking(false);
       }
     });
 
-    return () => subscription.unsubscribe();
-  }, [router, supabase]);
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router, supabase, getToken]);
 
   const generate = useCallback(async (instruction?: string) => {
     setError("");
@@ -97,15 +122,18 @@ export default function HomePage() {
     };
 
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
+      const token = await getToken();
+      if (!token) {
+        router.push("/login");
+        return;
+      }
 
       abortRef.current = new AbortController();
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
         signal: abortRef.current.signal,
@@ -159,7 +187,7 @@ export default function HomePage() {
       setIsStreaming(false);
       abortRef.current = null;
     }
-  }, [fields, messages, router]);
+  }, [fields, messages, router, getToken]);
 
   const stopStream = () => {
     abortRef.current?.abort();
@@ -178,6 +206,7 @@ export default function HomePage() {
   };
 
   const handleSignOut = async () => {
+    try { localStorage.removeItem("soliloquist_token"); } catch {}
     await supabase.auth.signOut();
     router.push("/login");
   };
@@ -223,7 +252,7 @@ export default function HomePage() {
           </button>
           <button
             onClick={handleSignOut}
-            className="text-xs text-gray-500 hover:text-red-400 border border-[#2a2a2a] hover:border-red-500/40 px-2.5 py-1.5 rounded-lg transition"
+            className="text-xs text-gray-400 hover:text-red-400 border border-[#2a2a2a] hover:border-red-500/40 px-2.5 py-1.5 rounded-lg transition"
             title="Sign out"
           >
             Sign Out

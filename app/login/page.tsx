@@ -26,6 +26,10 @@ export default function LoginPage() {
       setError(error.message);
       setLoading(false);
     } else if (data.session) {
+      // Store token in localStorage as synchronous backup
+      try {
+        localStorage.setItem("soliloquist_token", data.session.access_token);
+      } catch {}
       router.push("/");
       router.refresh();
     }

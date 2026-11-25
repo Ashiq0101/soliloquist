@@ -25,10 +25,19 @@ export default function HistoryList({ open, onClose, onSelect }: HistoryListProp
   );
 
   async function getHeaders() {
-    const { data: { session } } = await supabase.auth.getSession();
+    let token: string | null = null;
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      token = session?.access_token || null;
+    } catch {}
+    if (!token) {
+      try {
+        token = localStorage.getItem("soliloquist_token");
+      } catch {}
+    }
     const headers: Record<string, string> = {};
-    if (session?.access_token) {
-      headers["Authorization"] = `Bearer ${session.access_token}`;
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
     }
     return headers;
   }
