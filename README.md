@@ -1,12 +1,12 @@
 # Soliloquist
 
-A private web app that generates brand-new, realistic Fiverr-style buyer-seller conversations from a short request, using 25 real anonymised conversations as its style knowledge base.
+A private web app that generates brand-new, realistic conversations from a short request, using 25 real anonymised conversations as its style knowledge base.
 
 ## What it does
 
 1. You log in privately — only your account works.
 2. You enter a topic (e.g. *WordPress booking website*), buyer budget, final price, and delivery days.
-3. Click **Generate**. A complete, realistic 11-stage Fiverr conversation streams onto the screen in seconds.
+3. Click **Generate**. A complete, realistic 11-stage conversation streams onto the screen in seconds.
 4. You can follow up: *"make the buyer more hesitant"*, *"extend by 4 messages"*, *"shorten"*.
 5. Download as `.txt` or `.md`. Find old conversations in the history sidebar.
 
@@ -105,7 +105,7 @@ Vercel will auto-deploy on every push to `main`.
 
 ## Adding New Conversations
 
-When you have new real Fiverr conversations to add to the knowledge base:
+When you have new real conversations to add to the knowledge base:
 1. Place the new PDF in `Data/`
 2. Re-run the pipeline scripts (`ocr.ts` → `parse.ts` → `clean.ts` → `tag.ts` → `ingest.ts`)
 3. The new conversation is automatically included in future retrievals.
